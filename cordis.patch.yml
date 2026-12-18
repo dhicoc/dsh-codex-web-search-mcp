@@ -12,17 +12,8 @@
 # 指向 codex-web-search-mcp 二进制的 stdio 服务器。serverName 即命名空间，
 # 最终工具名形如 mcp__<serverName>__<tool>。
 #
-# 二进制来源：`codex-web-search-mcp` 这个 npm 依赖（见本包 package.json）
-# 会按当前平台通过 optionalDependencies 拉取对应的预编译二进制包，并暴露
-# 一个名为 `codex-web-search-mcp` 的 bin。MCP client 不保证把 profile 的
-# node_modules/.bin 加入 PATH，因此这里直接用 dsh 当前 Node 启动该 bin 对应的 JS shim，
-# 避免依赖系统 PATH 和 Windows 的 .cmd shim 解析。
-#
-# 凭证（二选一，详见上游 README https://github.com/dhicoc/codex-web-search-mcp）：
-#   1) 先 `codex login`（写入 ~/.codex/auth.json），本 server 自动读取，无需配置；
-#   2) 或取消下方 env 注释，用 dsh 的环境变量引用（密钥不落盘）：
-#        CODEX_ACCESS_TOKEN: !!js process.env.CODEX_ACCESS_TOKEN
-#        CODEX_ACCOUNT_ID:  !!js process.env.CODEX_ACCOUNT_ID
+# 由 DSH 直接启动平台包的 Rust 程序，省去常驻的 Node/Electron 子进程。
+# 搜索和研究默认读取 ~/.codex/auth.json，网页抓取无需登录。
 
 - insert:
     - id: mcp-codex-web-search
@@ -30,9 +21,7 @@
       config:
         serverName: codex-web-search
         transport: stdio
-        command: !!js process.execPath
-        args:
-          - !!js ((process.env.DSH_HOME || ((process.env.USERPROFILE || process.env.HOME) + '/.dsh')) + '/profiles/web/node_modules/codex-web-search-mcp/bin/codex-web-search-mcp.js')
+        command: !!js process.getBuiltinModule('node:module').createRequire(baseUrl)('@dhicoc/dsh-codex-web-search-mcp').resolveCommand()
         # env:
         #   CODEX_ACCESS_TOKEN: !!js process.env.CODEX_ACCESS_TOKEN
-        #   CODEX_ACCOUNT_ID:  !!js process.env.CODEX_ACCOUNT_ID
+        #   CODEX_ACCOUNT_ID: !!js process.env.CODEX_ACCOUNT_ID

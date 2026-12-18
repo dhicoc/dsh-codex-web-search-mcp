@@ -21,12 +21,15 @@ OpenAI Codex / Grok 联网搜索与深度研究 MCP server，Rust 独立二进�
 
 ---
 
-## 前置条件（重要）
+## 兼容性
+
+插件 1.2.0 适配 DSH 0.3.0-rc.4，使用宿主提供的 MCP 客户端。
+使用 DSH 0.2.0-rc.2 时请安装 `@dhicoc/dsh-codex-web-search-mcp@1.1.0`。
 
 本插件依赖以下已发布到 npm 的包来分发跨平台二进制：
 
 - `@dhicoc/dsh-codex-web-search-mcp`：本 dsh 插件；
-- `codex-web-search-mcp`：跨平台命令及其平台二进制依赖；
+- `codex-web-search-mcp`：按当前系统和处理器架构选择平台包；
 - `@dhicoc/codex-web-search-mcp-*`：各平台的预编译二进制包。
 
 正常使用时不需要手动安装这些依赖，`dsh plugin` 会自动解析并安装它们。
@@ -54,8 +57,8 @@ dsh web
 dsh --profile web --dump-config
 ```
 
-输出中应出现 `mcp-codex-web-search`，并包含 `serverName: codex-web-search` 和
-`command: codex-web-search-mcp`。在会话中即可让 agent 调用
+输出中应出现 `mcp-codex-web-search`，包含 `serverName: codex-web-search`，`command` 调用
+`resolveCommand()` 定位 Rust 可执行文件。在会话中即可让 agent 调用
 `codex_web_search` / `codex_web_research` / `web_fetch`。
 
 > 如果默认 npm 镜像提示 `404 Not Found`，通常表示镜像尚未同步新包。可临时指定
@@ -81,7 +84,7 @@ dsh web
    在 `cordis.patch.yml` 里取消 `env:` 注释，用 dsh 的 `!!js process.env.*` 引用，
    密钥不落盘。
 
-没有有效凭证时，3 个工具会返回清晰的中文报错，而不是崩溃。
+普通搜索和深度研究需要有效的 Codex 登录凭证。`web_fetch` 可直接抓取公开网页。
 
 ---
 
@@ -161,11 +164,7 @@ dsh 内置 `@deepseek-ai/dsh-mcp-client` 本就会读 `.mcp.json` / `~/.dsh/mcp.
    cd ../.. && npm publish --access public
    ```
 
-3. 最后在本插件仓库发布本插件：
-
-   ```bash
-   npm publish --access public
-   ```
+3. 在插件仓库推送与 `package.json` 版本一致的 `vX.Y.Z` 标签。GitHub Actions 在 Linux 上验证 Rust 工具列表并发布 npm 包。
 
 4. 给仓库打 `dsh-plugin` topic，自动被 awesome-dsh-plugins 收录。
 
@@ -173,13 +172,8 @@ dsh 内置 `@deepseek-ai/dsh-mcp-client` 本就会读 `.mcp.json` / `~/.dsh/mcp.
 
 ## 工作原理
 
-- 本仓库是一个**配置型 Cordis bundle**：`cordis.patch.yml` 借用 dsh 自带的
-  `@deepseek-ai/dsh-mcp-client`，用一行 `config` 把它实例化成指向
-  `codex-web-search-mcp` 二进制的 stdio server（`serverName: codex-web-search`）。
-- `codex-web-search-mcp` 依赖通过 `optionalDependencies` 按当前平台拉取对应
-  预编译二进制包，并暴露 `bin/codex-web-search-mcp` 命令（一个轻量 JS shim，
-  运行时定位已安装的平台二进制并 spawn，**无需 postinstall**，规避 pnpm
-  `allowBuilds` 墙）。
+- DSH 直接通过标准输入输出与 Rust 搜索程序通信。插件在加载配置时解析一次路径，运行期间省去一个常驻的 Node 或 Electron 进程。
+- `index.js` 从 `codex-web-search-mcp` 的依赖目录查找平台包，支持 Windows 和 Linux 的 x64、ARM64，以及 macOS 通用二进制。Linux 和 macOS 的 2.3.1 平台包缺少执行位，首次启动时会给文件所有者补上执行权限。
 
 ## 许可证
 

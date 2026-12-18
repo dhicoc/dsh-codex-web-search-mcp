@@ -17,7 +17,10 @@ After installing and restarting `dsh web`, three tools appear as native dsh MCP 
 
 ---
 
-## Prerequisites
+## Compatibility
+
+Version 1.2.0 uses the MCP client provided by DSH 0.3.0-rc.4.
+For DSH 0.2.0-rc.2, install `@dhicoc/dsh-codex-web-search-mcp@1.1.0`.
 
 The plugin relies on these npm packages to distribute cross-platform binaries:
 
@@ -44,7 +47,7 @@ Verify:
 dsh --profile web --dump-config
 ```
 
-You should see `mcp-codex-web-search` with `serverName: codex-web-search` and `command: codex-web-search-mcp`.
+You should see `mcp-codex-web-search` with `serverName: codex-web-search` and a `command` expression calling `resolveCommand()`.
 
 > If your default npm mirror returns `404 Not Found`, it usually hasn't synced the package yet; retry against the official registry:
 >
@@ -64,7 +67,7 @@ dsh web
 1. **Recommended**: run `codex login` (OAuth writes `~/.codex/auth.json`); the server reads it automatically.
 2. **No auth.json**: set `CODEX_ACCESS_TOKEN` (optionally `CODEX_ACCOUNT_ID`) and uncomment the `env:` block in `cordis.patch.yml` to reference them with `!!js process.env.*` so secrets never touch disk.
 
-Without valid credentials the three tools return a clear error message instead of crashing.
+Search and research require valid Codex credentials. `web_fetch` can read public pages without signing in.
 
 ---
 
@@ -106,8 +109,8 @@ or append to `~/.dsh/profiles/web/cordis.patch.yml`:
 
 ## How it works
 
-- This repo is a **config-only Cordis bundle**: `cordis.patch.yml` reuses dsh's built-in `@deepseek-ai/dsh-mcp-client` and, with one line of `config`, instantiates it as a stdio server pointing at the `codex-web-search-mcp` binary (`serverName: codex-web-search`).
-- The `codex-web-search-mcp` dependency pulls the matching prebuilt platform binary through `optionalDependencies` and exposes a `bin/codex-web-search-mcp` command (a lightweight JS shim that locates and spawns the installed binary at runtime — **no postinstall**, sidestepping the pnpm `allowBuilds` gate).
+- DSH communicates directly with the Rust executable over stdio. The plugin resolves its path once at startup, eliminating the persistent Node or Electron launcher process.
+- `index.js` resolves the platform package from the dependencies of `codex-web-search-mcp`. It supports Windows and Linux on x64 and ARM64, plus universal macOS. The Unix packages for 2.3.1 ship without execute permission, so the resolver enables the owner execute bit on first use.
 
 ## License
 

@@ -1,11 +1,7 @@
 name: Publish to npm
 
-# 自动发布到 npm。两种触发方式（任一即可）：
-#   1. 在 GitHub 上创建一个 Release（published）——推荐，方便写变更说明；
-#   2. 推送一个形如 v1.2.3 的 tag（tag 必须与 package.json 的 version 一致）。
+# 推送版本标签时发布一次，随后创建 GitHub Release 不重复上传同一版本。
 on:
-  release:
-    types: [published]
   push:
     tags:
       - 'v*'
@@ -28,7 +24,7 @@ jobs:
 
       # 本仓库有 package-lock.json，用 npm ci 保证可复现安装。
       - name: Install dependencies
-        run: npm ci
+        run: npm ci && npm test
 
       - name: Publish to npm
         run: npm publish --access public
